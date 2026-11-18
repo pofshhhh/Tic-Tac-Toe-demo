@@ -13,13 +13,19 @@
   #board button.win { background: #065f46; }
   .x { color: #60a5fa; } .o { color: #f472b6; }
   .controls button { padding: 8px 14px; margin: 4px; border: 0; border-radius: 8px; background: #374151; color: inherit; cursor: pointer; font-size: 15px; }
+  .controls button[aria-checked="true"] { background: #2563eb; }
   #status { min-height: 1.5em; font-size: 18px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Tic Tac Toe</h1>
-  <p>You can't beat this AI. Best you can do is draw.</p>
+  <p id="hint"></p>
+  <div class="controls" role="radiogroup" aria-label="Difficulty">
+    <button data-level="easy">Easy</button>
+    <button data-level="medium">Medium</button>
+    <button data-level="impossible">Impossible</button>
+  </div>
   <div id="status" aria-live="polite"></div>
   <div id="board" role="grid" aria-label="Board"></div>
   <div class="controls">
@@ -31,7 +37,13 @@
 <script>
   const boardEl = document.getElementById('board');
   const statusEl = document.getElementById('status');
-  let b, human, ai;
+  const HINTS = { easy: 'Easy: you should win about 9 games in 10.', medium: 'Medium: you can win about 1 game in 4.', impossible: "Impossible: you can't win. Best you can do is draw." };
+  let b, human, ai, level = 'impossible', humanFirst = true;
+  const levelBtns = document.querySelectorAll('[data-level]');
+  levelBtns.forEach(btn => {
+    btn.setAttribute('role', 'radio');
+    btn.onclick = () => { level = btn.dataset.level; start(humanFirst); };
+  });
   const cells = [...Array(9)].map((_, i) => {
     const btn = document.createElement('button');
     btn.setAttribute('aria-label', 'Cell ' + (i + 1));
@@ -51,21 +63,24 @@
       const line = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].find(l => l.every(i => b[i] === w));
       line.forEach(i => cells[i].classList.add('win'));
     }
-    statusEl.textContent = w === 'draw' ? "Draw." : w === ai ? 'AI wins.' : w ? 'You win?!' : 'Your move (' + human + ')';
+    statusEl.textContent = w === 'draw' ? "Draw." : w === ai ? 'AI wins.' : w ? 'You win!' : 'Your move (' + human + ')';
   }
 
   function move(i) {
     if (b[i] || winner(b)) return;
     b[i] = human;
-    if (!winner(b)) b[bestMove(b, ai)] = ai;
+    if (!winner(b)) b[aiMove(b, ai, level)] = ai;
     render();
   }
 
-  function start(humanFirst) {
+  function start(first) {
+    humanFirst = first;
     b = Array(9).fill(null);
     human = humanFirst ? 'X' : 'O';
     ai = humanFirst ? 'O' : 'X';
-    if (!humanFirst) b[bestMove(b, ai)] = ai;
+    if (!humanFirst) b[aiMove(b, ai, level)] = ai;
+    levelBtns.forEach(btn => btn.setAttribute('aria-checked', btn.dataset.level === level));
+    document.getElementById('hint').textContent = HINTS[level];
     render();
   }
 
