@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic Tac Toe</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #111827; color: #f9fafb; }
+  main { text-align: center; }
+  #board { display: grid; grid-template-columns: repeat(3, 96px); gap: 6px; margin: 16px auto; width: max-content; }
+  #board button { width: 96px; height: 96px; font-size: 48px; font-weight: 700; border: 0; border-radius: 10px; background: #1f2937; color: inherit; cursor: pointer; }
+  #board button:disabled { cursor: default; }
+  #board button.win { background: #065f46; }
+  .x { color: #60a5fa; } .o { color: #f472b6; }
+  .controls button { padding: 8px 14px; margin: 4px; border: 0; border-radius: 8px; background: #374151; color: inherit; cursor: pointer; font-size: 15px; }
+  #status { min-height: 1.5em; font-size: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tic Tac Toe</h1>
+  <p>You can't beat this AI. Best you can do is draw.</p>
+  <div id="status" aria-live="polite"></div>
+  <div id="board" role="grid" aria-label="Board"></div>
+  <div class="controls">
+    <button id="first">New game: you go first (X)</button>
+    <button id="second">New game: AI goes first</button>
+  </div>
+</main>
+<script src="game.js"></script>
+<script>
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  let b, human, ai;
+  const cells = [...Array(9)].map((_, i) => {
+    const btn = document.createElement('button');
+    btn.setAttribute('aria-label', 'Cell ' + (i + 1));
+    btn.onclick = () => move(i);
+    boardEl.appendChild(btn);
+    return btn;
+  });
+
+  function render() {
+    const w = winner(b);
+    cells.forEach((c, i) => {
+      c.textContent = b[i] || '';
+      c.className = b[i] ? b[i].toLowerCase() : '';
+      c.disabled = !!b[i] || !!w;
+    });
+    if (w && w !== 'draw') {
+      const line = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].find(l => l.every(i => b[i] === w));
+      line.forEach(i => cells[i].classList.add('win'));
+    }
+    statusEl.textContent = w === 'draw' ? "Draw." : w === ai ? 'AI wins.' : w ? 'You win?!' : 'Your move (' + human + ')';
+  }
+
+  function move(i) {
+    if (b[i] || winner(b)) return;
+    b[i] = human;
+    if (!winner(b)) b[bestMove(b, ai)] = ai;
+    render();
+  }
+
+  function start(humanFirst) {
+    b = Array(9).fill(null);
+    human = humanFirst ? 'X' : 'O';
+    ai = humanFirst ? 'O' : 'X';
+    if (!humanFirst) b[bestMove(b, ai)] = ai;
+    render();
+  }
+
+  document.getElementById('first').onclick = () => start(true);
+  document.getElementById('second').onclick = () => start(false);
+  start(true);
+</script>
+</body>
+</html>
